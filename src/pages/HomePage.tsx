@@ -1,29 +1,14 @@
 import { Link } from 'react-router'
 
 import { Hero } from '../features/landing/components/Hero'
+import { About } from '../features/landing/components/About'
 
 export function HomePage() {
   return (
     <>
       <Hero />
 
-      <section
-        id="sobre-mi"
-        className="border-t border-border bg-surface px-6 py-20"
-      >
-        <div className="mx-auto max-w-7xl">
-
-          <h2 className="font-display text-4xl uppercase">
-            Sobre mí
-          </h2>
-
-          <p className="mt-4 max-w-2xl text-muted">
-            Soy Pablo Sommer, atleta, entrenador y campeón
-            sudamericano de Streetlifting.
-          </p>
-
-        </div>
-      </section>
+      <About />
 
       <section
         id="asesorias"
