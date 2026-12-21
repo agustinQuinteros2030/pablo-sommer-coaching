@@ -4,11 +4,12 @@ import { Menu, X } from 'lucide-react'
 import { Logo } from './Logo'
 
 
-
 const links = [
   { label: 'Inicio', to: '/' },
   { label: 'Sobre mí', to: '/#sobre-mi' },
+  { label: 'Disciplinas', to: '/#disciplinas' },
   { label: 'Asesorías', to: '/#asesorias' },
+  { label: 'Preguntas', to: '/#preguntas' },
 ]
 
 export function Navbar() {
