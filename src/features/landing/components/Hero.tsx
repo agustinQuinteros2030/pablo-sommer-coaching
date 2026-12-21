@@ -33,7 +33,7 @@ export function Hero() {
         </p>
 
         <Link
-          to="/trabaja-conmigo"
+          to="/#trabaja-conmigo"
           className="group mt-7 inline-flex items-center gap-5 rounded-sm bg-primary px-8 py-4 text-lg font-extrabold text-background transition-all duration-300 hover:bg-[#ff5963] hover:shadow-[0_0_35px_rgba(255,57,70,0.35)] motion-safe:hover:scale-105"
         >
           Trabajá conmigo

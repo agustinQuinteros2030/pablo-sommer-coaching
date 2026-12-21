@@ -8,7 +8,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock3,
-  Copy,
   LoaderCircle,
   Send,
 } from 'lucide-react'
@@ -20,26 +19,20 @@ import {
   type CoachingData,
 } from '../schemas/coaching.schemas'
 
-// Configuración de Formspree
-const formId =
-  import.meta.env.VITE_FORMSPREE_ID?.trim()
-
-const enabled =
-  !!formId && /^[a-z0-9]+$/i.test(formId)
+// Endpoint de Formspree
+const endpoint = `https://formspree.io/f/${import.meta.env.VITE_FORMSPREE_ID}`
 
 // Pasos del formulario
 const stages = [
   'Tus datos',
   'Entrenamiento',
   'Objetivos y contacto',
-  'Revisá tu consulta',
 ]
 
 const descriptions = [
   'Empecemos con algunos datos para conocerte.',
   'Contame cómo entrenás actualmente.',
   'Quiero conocer tus objetivos y expectativas.',
-  'Comprobá que toda la información sea correcta.',
 ]
 
 // Etiquetas
@@ -88,11 +81,9 @@ const options: Partial<
 export function CoachingForm() {
   // Estados
   const [step, setStep] = useState(0)
-  const [summary, setSummary] = useState('')
   const [status, setStatus] = useState('')
   const [consent, setConsent] = useState(false)
   const [sent, setSent] = useState(false)
-  const [copied, setCopied] = useState(false)
 
   // Referencias
   const title = useRef<HTMLHeadingElement>(null)
@@ -130,7 +121,7 @@ export function CoachingForm() {
           ? [...power]
           : []
 
-  // Campos por paso
+  // Campos correspondientes a cada paso
   const groups: Field[][] = [
     ['name', 'email', 'sport'],
 
@@ -144,31 +135,31 @@ export function CoachingForm() {
     ],
   ]
 
-  // Calcular progreso
-  const progress =
-    ((step + 1) / stages.length) * 100
+  // Progreso del formulario
+  const progress = Math.round(
+    ((step + 1) / stages.length) * 100,
+  )
 
-  // Detectar formulario pendiente
+  // Detectar respuestas pendientes
   const hasDraft =
     !sent &&
-    (enabled || !copied) &&
     Object.values(answers).some(
       (value) => Boolean(value?.trim()),
     )
 
-  // Protección al abandonar la landing
+  // Confirmación al abandonar la landing
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       hasDraft &&
       currentLocation.pathname !==
-        nextLocation.pathname,
+      nextLocation.pathname,
   )
 
   useEffect(() => {
     if (blocker.state !== 'blocked') return
 
     const confirmExit = window.confirm(
-      'Todavía tenés una consulta pendiente. Si salís, perderás tus respuestas. ¿Querés salir igualmente?',
+      'Todavía no terminaste tu solicitud. Si salís, perderás tus respuestas. ¿Querés salir igualmente?',
     )
 
     if (confirmExit) {
@@ -178,7 +169,7 @@ export function CoachingForm() {
     }
   }, [blocker])
 
-  // Protección al cerrar o recargar
+  // Confirmación al cerrar o recargar
   useEffect(() => {
     if (!hasDraft) return
 
@@ -207,7 +198,6 @@ export function CoachingForm() {
     setStep(next)
     setConsent(false)
     setStatus('')
-    setCopied(false)
 
     requestAnimationFrame(() => {
       title.current?.focus({
@@ -220,62 +210,9 @@ export function CoachingForm() {
     })
   }
 
-  // Normalizar Instagram
-  function formatInstagram(value: string) {
-    return `@${value.replace(/^@/, '')}`
-  }
-
-  // Generar resumen de la consulta
-  function review(data: CoachingData) {
-    const lines = groups
-      .flat()
-      .filter((key) => data[key])
-      .map((key) => {
-        const value = data[key]
-
-        if (key === 'instagram' && value) {
-          return `Instagram: ${formatInstagram(value)}`
-        }
-
-        if (key === 'whatsapp') {
-          return `WhatsApp: ${value}`
-        }
-
-        const unit = marks.includes(key)
-          ? ' kg'
-          : ''
-
-        return `${labels[key]}: ${value}${unit}`
-      })
-
-    setSummary(lines.join('\n\n'))
-
-    go(3)
-  }
-
-  // Copiar consulta
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(
-        summary,
-      )
-
-      setCopied(true)
-
-      setStatus(
-        'Consulta copiada correctamente. Todavía no se envió a Pablo.',
-      )
-    } catch {
-      setStatus(
-        'Seleccioná el resumen y copialo manualmente.',
-      )
-    }
-  }
-
-  // Enviar mediante Formspree
+  // Enviar consulta mediante Formspree
   async function send(data: CoachingData) {
     if (
-      !enabled ||
       !consent ||
       pending.current ||
       sent
@@ -289,11 +226,37 @@ export function CoachingForm() {
     try {
       const body = new FormData()
 
+      // Datos personales
       body.set('name', data.name)
       body.set('email', data.email)
-      body.set('disciplina', data.sport)
-      body.set('message', summary)
-      body.set('consentimiento', 'Sí')
+
+      // Información deportiva
+      body.set('Disciplina', data.sport)
+      body.set('Experiencia', data.experience)
+      body.set('Días de entrenamiento', data.days)
+
+      // Marcas deportivas
+      for (const key of marks) {
+        const value = data[key]
+
+        if (value) {
+          body.set(
+            labels[key],
+            `${value} kg`,
+          )
+        }
+      }
+
+      // Objetivos
+      body.set('message', data.goal)
+
+      // Presentación opcional
+      if (data.context) {
+        body.set(
+          'Presentación personal',
+          data.context,
+        )
+      }
 
       // WhatsApp opcional
       if (data.whatsapp) {
@@ -307,25 +270,26 @@ export function CoachingForm() {
       if (data.instagram) {
         body.set(
           'instagram',
-          formatInstagram(data.instagram),
+          `@${data.instagram.replace(/^@/, '')}`,
         )
       }
 
-      const response = await fetch(
-        `https://formspree.io/f/${formId}`,
-        {
-          method: 'POST',
+      body.set('Consentimiento', 'Sí')
 
-          headers: {
-            Accept: 'application/json',
-          },
+      // Petición HTTP
+      const response = await fetch(endpoint, {
+        method: 'POST',
 
-          body,
-
-          signal: AbortSignal.timeout(15000),
+        headers: {
+          Accept: 'application/json',
         },
-      )
 
+        body,
+
+        signal: AbortSignal.timeout(15000),
+      })
+
+      // Demasiadas solicitudes
       if (response.status === 429) {
         setStatus(
           'Demasiados intentos. Esperá un momento antes de volver a enviar.',
@@ -334,6 +298,7 @@ export function CoachingForm() {
         return
       }
 
+      // Validar respuesta
       if (
         !response.ok ||
         !response.headers
@@ -352,21 +317,28 @@ export function CoachingForm() {
         throw new Error('Envío rechazado')
       }
 
+      // Envío exitoso
       setSent(true)
 
       requestAnimationFrame(() => {
-        title.current?.focus()
+        title.current?.focus({
+          preventScroll: true,
+        })
+
+        title.current?.scrollIntoView({
+          block: 'center',
+        })
       })
     } catch {
       setStatus(
-        'No pudimos confirmar el envío. Tus respuestas siguen acá. Podés volver a intentarlo.',
+        'No pudimos confirmar el envío de tu consulta. Tus respuestas siguen acá. Podés volver a intentarlo.',
       )
     } finally {
       pending.current = false
     }
   }
 
-  // Renderizado de campos
+  // Renderizar campos
   function field(key: Field) {
     const error = errors[key]?.message
 
@@ -398,7 +370,7 @@ export function CoachingForm() {
           className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground"
         >
 
-          {/* Icono WhatsApp */}
+          {/* WhatsApp */}
           {key === 'whatsapp' && (
             <svg
               width="19"
@@ -422,7 +394,7 @@ export function CoachingForm() {
             </svg>
           )}
 
-          {/* Icono Instagram */}
+          {/* Instagram */}
           {key === 'instagram' && (
             <svg
               width="19"
@@ -460,14 +432,13 @@ export function CoachingForm() {
 
           {(key === 'whatsapp' ||
             key === 'instagram') && (
-            <span className="text-xs font-normal text-muted">
-              (opcional)
-            </span>
-          )}
+              <span className="text-xs font-normal text-muted">
+                (opcional)
+              </span>
+            )}
 
         </label>
 
-        {/* Selects */}
         {list ? (
           <select {...attrs}>
             <option value="">
@@ -487,7 +458,6 @@ export function CoachingForm() {
         ) : key === 'goal' ||
           key === 'context' ? (
 
-          // Objetivos y presentación
           <textarea
             {...attrs}
             rows={4}
@@ -504,7 +474,6 @@ export function CoachingForm() {
         ) : key === 'name' ||
           key === 'email' ? (
 
-          // Datos personales
           <input
             {...attrs}
             type={
@@ -525,7 +494,6 @@ export function CoachingForm() {
 
         ) : key === 'whatsapp' ? (
 
-          // WhatsApp
           <input
             {...attrs}
             type="tel"
@@ -537,7 +505,6 @@ export function CoachingForm() {
 
         ) : key === 'instagram' ? (
 
-          // Instagram
           <input
             {...attrs}
             type="text"
@@ -550,8 +517,8 @@ export function CoachingForm() {
 
         ) : (
 
-          // Marcas deportivas
           <div className="relative">
+
             <input
               {...attrs}
               type="text"
@@ -564,10 +531,11 @@ export function CoachingForm() {
             <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm text-muted">
               kg
             </span>
+
           </div>
         )}
 
-        {/* Error de validación */}
+        {/* Mensaje de error */}
         {error && (
           <p
             id={`${key}-error`}
@@ -585,20 +553,22 @@ export function CoachingForm() {
   // Pantalla de envío exitoso
   if (sent) {
     return (
-      <div className="form-step flex min-h-[420px] flex-col items-center justify-center rounded-xl border border-border bg-surface p-8 text-center">
+      <div className="form-step flex min-h-[450px] flex-col items-center justify-center rounded-xl border border-border bg-surface p-8 text-center">
 
-        <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
+        <div className="mb-7 flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
+
           <CheckCircle2
-            size={42}
+            size={44}
             className="text-primary"
             aria-hidden="true"
           />
+
         </div>
 
         <h3
           ref={title}
           tabIndex={-1}
-          className="font-display text-4xl uppercase"
+          className="font-display text-4xl uppercase outline-none sm:text-5xl"
         >
           Consulta{' '}
           <span className="text-primary">
@@ -606,8 +576,11 @@ export function CoachingForm() {
           </span>
         </h3>
 
-        <p className="mt-5 max-w-sm leading-relaxed text-muted">
-          ¡Gracias por contarme sobre vos!
+        <p className="mt-6 max-w-sm text-lg font-semibold">
+          ¡Gracias por querer entrenar conmigo!
+        </p>
+
+        <p className="mt-4 max-w-sm leading-relaxed text-muted">
           Voy a revisar tu solicitud y comunicarme
           con vos por alguno de los medios de
           contacto que me dejaste.
@@ -615,7 +588,7 @@ export function CoachingForm() {
 
         <a
           href="#inicio"
-          className="mt-8 inline-flex items-center gap-2 font-semibold text-primary transition-colors hover:text-primary-hover"
+          className="mt-9 inline-flex items-center gap-3 rounded-md bg-primary px-6 py-3.5 font-bold text-background transition-all duration-300 hover:bg-[#ff5963]"
         >
           <ArrowLeft size={18} />
 
@@ -641,13 +614,10 @@ export function CoachingForm() {
           return
         }
 
-        if (step === 3) {
-          return handleSubmit(send)(event)
-        }
-
+        // Enviar directamente desde el paso 3
         if (step === 2) {
           return handleSubmit(
-            review,
+            send,
 
             (issues) => {
               const first = groups.findIndex(
@@ -667,6 +637,7 @@ export function CoachingForm() {
           )(event)
         }
 
+        // Validar paso actual
         const isValid = await trigger(
           groups[step],
           {
@@ -743,7 +714,7 @@ export function CoachingForm() {
         className="form-step grid gap-6"
       >
 
-        {/* PASO 1 - Datos personales */}
+        {/* PASO 1 - Datos */}
         {step === 0 && (
           <>
             {field('name')}
@@ -820,28 +791,14 @@ export function CoachingForm() {
               Evitá incluir información médica
               o datos sensibles.
             </p>
+
           </>
-        )}
-
-        {/* PASO 4 - Resumen */}
-        {step === 3 && (
-          <div className="rounded-lg border border-border bg-background p-5">
-
-            <p className="mb-5 text-sm font-bold text-primary">
-              Resumen de tu solicitud
-            </p>
-
-            <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-foreground">
-              {summary}
-            </p>
-
-          </div>
         )}
 
       </div>
 
       {/* Consentimiento */}
-      {step === 3 && enabled && (
+      {step === 2 && (
         <label className="mt-6 flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-muted">
 
           <input
@@ -855,26 +812,27 @@ export function CoachingForm() {
           />
 
           <span>
-            Autorizo a Pablo Sommer a utilizar mis
-            datos para responder mi consulta a través
-            de los medios de contacto que indiqué.
-            La solicitud se procesa mediante
-            Formspree.{' '}
+            Leí la{' '}
 
             <a
               href="/privacidad"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary underline underline-offset-2"
+              className="font-semibold text-primary underline underline-offset-2 transition-colors hover:text-primary-hover"
             >
               Política de privacidad
             </a>
+
+            {' '}y autorizo a Pablo Sommer a utilizar mis
+            datos para responder mi consulta. Acepto
+            expresamente que la información sea procesada
+            y almacenada por el proovedor Formspree 
           </span>
 
         </label>
       )}
 
-      {/* Navegación */}
+      {/* Botones de navegación */}
       <div className="mt-9 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
 
         {step > 0 && (
@@ -894,7 +852,8 @@ export function CoachingForm() {
           </button>
         )}
 
-        {step < 3 ? (
+        {/* Continuar */}
+        {step < 2 && (
           <button
             key="next"
             type="submit"
@@ -904,9 +863,7 @@ export function CoachingForm() {
             }
             className="group ml-auto inline-flex items-center justify-center gap-3 rounded-md bg-primary px-6 py-3.5 text-sm font-bold text-background transition-all duration-300 hover:bg-[#ff5963] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {step === 2
-              ? 'Revisar consulta'
-              : 'Continuar'}
+            Continuar
 
             <ArrowRight
               size={18}
@@ -915,71 +872,49 @@ export function CoachingForm() {
             />
 
           </button>
-        ) : (
+        )}
+
+        {/* Enviar consulta */}
+        {step === 2 && (
           <button
-            key="copy"
-            type="button"
-            disabled={isSubmitting}
-            onClick={copy}
-            className="inline-flex items-center justify-center gap-2 rounded-md border border-border px-4 py-3 text-sm font-semibold transition-all duration-300 hover:border-primary hover:text-primary disabled:opacity-50"
+            key="send"
+            type="submit"
+            disabled={
+              !consent ||
+              isSubmitting ||
+              isValidating
+            }
+            className="group ml-auto inline-flex items-center justify-center gap-3 rounded-md bg-primary px-6 py-3.5 text-sm font-bold text-background transition-all duration-300 hover:bg-[#ff5963] hover:shadow-[0_0_25px_rgba(255,57,70,0.25)] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {copied ? (
-              <CheckCircle2 size={17} />
+            {isSubmitting ? (
+              <>
+                <LoaderCircle
+                  size={19}
+                  className="animate-spin"
+                />
+
+                Enviando...
+              </>
             ) : (
-              <Copy size={17} />
+              <>
+                Enviar consulta
+
+                <Send
+                  size={18}
+                  className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
+                />
+              </>
             )}
-
-            {copied
-              ? 'Consulta copiada'
-              : 'Copiar consulta'}
-
           </button>
         )}
 
       </div>
 
-      {/* Envío mediante Formspree */}
-      {step === 3 && enabled && (
-        <button
-          type="submit"
-          disabled={
-            !consent ||
-            isSubmitting
-          }
-          className="mt-5 inline-flex w-full items-center justify-center gap-3 rounded-md bg-primary px-6 py-4 font-bold text-background transition-all duration-300 hover:bg-[#ff5963] disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {isSubmitting ? (
-            <>
-              <LoaderCircle
-                size={20}
-                className="animate-spin"
-              />
-
-              Enviando consulta...
-            </>
-          ) : (
-            <>
-              <Send size={19} />
-
-              Enviar consulta
-            </>
-          )}
-        </button>
-      )}
-
-      {/* Modo desarrollo */}
-      {step === 3 && !enabled && (
-        <p className="mt-5 text-sm leading-relaxed text-muted">
-          El envío todavía no está habilitado.
-          Podés copiar tu consulta.
-        </p>
-      )}
-
-      {/* Mensajes de estado */}
+      {/* Mensajes de error */}
       {status && (
         <p
-          role="status"
-          className="mt-5 text-sm leading-relaxed text-muted"
+          role="alert"
+          className="mt-5 rounded-md border border-primary/30 bg-primary/5 p-4 text-sm leading-relaxed text-primary"
         >
           {status}
         </p>
