@@ -20,14 +20,18 @@ import {
   type CoachingData,
 } from '../schemas/coaching.schemas'
 
-// Configuración
-const enabled = import.meta.env.VITE_COACHING_ENABLED === 'true'
+// Configuración de Formspree
+const formId =
+  import.meta.env.VITE_FORMSPREE_ID?.trim()
+
+const enabled =
+  !!formId && /^[a-z0-9]+$/i.test(formId)
 
 // Pasos del formulario
 const stages = [
   'Tus datos',
   'Entrenamiento',
-  'Objetivos',
+  'Objetivos y contacto',
   'Revisá tu consulta',
 ]
 
@@ -38,20 +42,7 @@ const descriptions = [
   'Comprobá que toda la información sea correcta.',
 ]
 
-// Ejercicios por disciplina
-const power = [
-  'squat',
-  'bench',
-  'deadlift',
-] as const
-
-const street = [
-  'muscleUp',
-  'pullup',
-  'dip',
-] as const
-
-// Etiquetas de los campos
+// Etiquetas
 const labels = {
   name: 'Nombre y apellido',
   email: 'Correo electrónico',
@@ -66,9 +57,33 @@ const labels = {
   dip: 'Fondos (lastre)',
   goal: '¿Qué querés lograr?',
   context: 'Contame un poco de vos (opcional)',
+  whatsapp: 'WhatsApp',
+  instagram: 'Instagram',
 }
 
 type Field = keyof typeof labels
+
+// Ejercicios
+const power: Field[] = [
+  'squat',
+  'bench',
+  'deadlift',
+]
+
+const street: Field[] = [
+  'muscleUp',
+  'pullup',
+  'dip',
+]
+
+// Opciones de los select
+const options: Partial<
+  Record<Field, readonly string[]>
+> = {
+  sport: sports,
+  experience: levels,
+  days: ['1', '2', '3', '4', '5', '6', '7'],
+}
 
 export function CoachingForm() {
   // Estados
@@ -84,12 +99,7 @@ export function CoachingForm() {
   const formRef = useRef<HTMLFormElement>(null)
   const pending = useRef(false)
 
-  const attempt = useRef({
-    payload: '',
-    id: '',
-  })
-
-  // React Hook Form + Yup
+  // React Hook Form
   const {
     register,
     control,
@@ -98,6 +108,7 @@ export function CoachingForm() {
     formState: {
       errors,
       isSubmitting,
+      isValidating,
     },
   } = useForm({
     resolver: yupResolver(coachingSchema),
@@ -105,32 +116,39 @@ export function CoachingForm() {
     shouldUnregister: false,
   })
 
-  // Observar las respuestas
   const answers = useWatch({ control })
 
   const sport = answers.sport
 
-  // Determinar ejercicios según disciplina
-  const marks =
+  // Ejercicios según disciplina
+  const marks: Field[] =
     sport === 'Ambas'
       ? [...power, ...street]
-      : sport === 'Powerlifting'
-        ? [...power]
-        : sport === 'Streetlifting'
-          ? [...street]
+      : sport === 'Streetlifting'
+        ? [...street, 'squat']
+        : sport === 'Powerlifting'
+          ? [...power]
           : []
 
-  // Campos correspondientes a cada paso
+  // Campos por paso
   const groups: Field[][] = [
     ['name', 'email', 'sport'],
+
     ['experience', 'days', ...marks],
-    ['goal', 'context'],
+
+    [
+      'goal',
+      'context',
+      'whatsapp',
+      'instagram',
+    ],
   ]
 
-  // Progreso del formulario
-  const progress = ((step + 1) / stages.length) * 100
+  // Calcular progreso
+  const progress =
+    ((step + 1) / stages.length) * 100
 
-  // Detectar si existen respuestas sin enviar
+  // Detectar formulario pendiente
   const hasDraft =
     !sent &&
     (enabled || !copied) &&
@@ -138,18 +156,19 @@ export function CoachingForm() {
       (value) => Boolean(value?.trim()),
     )
 
-  // Protección de navegación entre páginas
+  // Protección al abandonar la landing
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       hasDraft &&
-      currentLocation.pathname !== nextLocation.pathname,
+      currentLocation.pathname !==
+        nextLocation.pathname,
   )
 
   useEffect(() => {
     if (blocker.state !== 'blocked') return
 
     const confirmExit = window.confirm(
-      'Todavía tenés una consulta sin enviar. Si salís, perderás tus respuestas. ¿Querés salir igualmente?',
+      'Todavía tenés una consulta pendiente. Si salís, perderás tus respuestas. ¿Querés salir igualmente?',
     )
 
     if (confirmExit) {
@@ -159,11 +178,13 @@ export function CoachingForm() {
     }
   }, [blocker])
 
-  // Protección al cerrar o recargar la pestaña
+  // Protección al cerrar o recargar
   useEffect(() => {
     if (!hasDraft) return
 
-    function handleBeforeUnload(event: BeforeUnloadEvent) {
+    function handleBeforeUnload(
+      event: BeforeUnloadEvent,
+    ) {
       event.preventDefault()
       event.returnValue = true
     }
@@ -184,6 +205,7 @@ export function CoachingForm() {
   // Navegación entre pasos
   function go(next: number) {
     setStep(next)
+    setConsent(false)
     setStatus('')
     setCopied(false)
 
@@ -198,39 +220,35 @@ export function CoachingForm() {
     })
   }
 
-  // Generar resumen
+  // Normalizar Instagram
+  function formatInstagram(value: string) {
+    return `@${value.replace(/^@/, '')}`
+  }
+
+  // Generar resumen de la consulta
   function review(data: CoachingData) {
-    const lines = groups.flatMap((group) =>
-      group.flatMap((key) => {
+    const lines = groups
+      .flat()
+      .filter((key) => data[key])
+      .map((key) => {
         const value = data[key]
 
-        if (!value) return []
+        if (key === 'instagram' && value) {
+          return `Instagram: ${formatInstagram(value)}`
+        }
 
-        const isMark = marks.some(
-          (mark) => mark === key,
-        )
+        if (key === 'whatsapp') {
+          return `WhatsApp: ${value}`
+        }
 
-        const label =
-          key === 'goal'
-            ? 'Objetivo'
-            : key === 'experience'
-              ? 'Experiencia'
-              : key === 'context'
-                ? 'Sobre mí'
-                : key === 'sport'
-                  ? 'Disciplina'
-                  : key === 'days'
-                    ? 'Días de entrenamiento'
-                    : labels[key]
+        const unit = marks.includes(key)
+          ? ' kg'
+          : ''
 
-        return [
-          `${label}: ${value}${isMark ? ' kg' : ''}`,
-        ]
-      }),
-    )
+        return `${labels[key]}: ${value}${unit}`
+      })
 
-    setSummary(lines.join('\n'))
-    setConsent(false)
+    setSummary(lines.join('\n\n'))
 
     go(3)
   }
@@ -238,7 +256,9 @@ export function CoachingForm() {
   // Copiar consulta
   async function copy() {
     try {
-      await navigator.clipboard.writeText(summary)
+      await navigator.clipboard.writeText(
+        summary,
+      )
 
       setCopied(true)
 
@@ -247,12 +267,12 @@ export function CoachingForm() {
       )
     } catch {
       setStatus(
-        'No pudimos copiar la consulta. Podés seleccionar el texto y copiarlo manualmente.',
+        'Seleccioná el resumen y copialo manualmente.',
       )
     }
   }
 
-  // Enviar consulta al backend
+  // Enviar mediante Formspree
   async function send(data: CoachingData) {
     if (
       !enabled ||
@@ -267,55 +287,69 @@ export function CoachingForm() {
     setStatus('')
 
     try {
-      const payload = JSON.stringify(data)
+      const body = new FormData()
 
-      if (attempt.current.payload !== payload) {
-        attempt.current = {
-          payload,
-          id: crypto.randomUUID(),
-        }
+      body.set('name', data.name)
+      body.set('email', data.email)
+      body.set('disciplina', data.sport)
+      body.set('message', summary)
+      body.set('consentimiento', 'Sí')
+
+      // WhatsApp opcional
+      if (data.whatsapp) {
+        body.set(
+          'whatsapp',
+          data.whatsapp.replace(/[ -]/g, ''),
+        )
       }
 
-      const response = await fetch('/api/coaching', {
-        method: 'POST',
+      // Instagram opcional
+      if (data.instagram) {
+        body.set(
+          'instagram',
+          formatInstagram(data.instagram),
+        )
+      }
 
-        headers: {
-          'Content-Type': 'application/json',
+      const response = await fetch(
+        `https://formspree.io/f/${formId}`,
+        {
+          method: 'POST',
+
+          headers: {
+            Accept: 'application/json',
+          },
+
+          body,
+
+          signal: AbortSignal.timeout(15000),
         },
-
-        body: JSON.stringify({
-          data,
-          id: attempt.current.id,
-          consent,
-        }),
-
-        signal: AbortSignal.timeout(12000),
-      })
+      )
 
       if (response.status === 429) {
         setStatus(
-          'Demasiados intentos. Esperá un minuto antes de volver a enviar.',
+          'Demasiados intentos. Esperá un momento antes de volver a enviar.',
         )
 
         return
       }
 
-      if (response.status === 400) {
-        setStatus(
-          'Revisá tus respuestas antes de volver a enviar.',
-        )
-
-        return
-      }
-
-      if (response.status !== 202) {
-        throw new Error('Error al enviar la consulta')
+      if (
+        !response.ok ||
+        !response.headers
+          .get('content-type')
+          ?.includes('application/json')
+      ) {
+        throw new Error('Error al enviar')
       }
 
       const result = await response.json()
 
-      if (result.accepted !== true) {
-        throw new Error('Envío no confirmado')
+      if (
+        result.ok === false ||
+        result.errors?.length
+      ) {
+        throw new Error('Envío rechazado')
       }
 
       setSent(true)
@@ -325,7 +359,7 @@ export function CoachingForm() {
       })
     } catch {
       setStatus(
-        'No pudimos confirmar el envío. Tus respuestas siguen guardadas en el formulario. Podés volver a intentarlo.',
+        'No pudimos confirmar el envío. Tus respuestas siguen acá. Podés volver a intentarlo.',
       )
     } finally {
       pending.current = false
@@ -338,45 +372,109 @@ export function CoachingForm() {
 
     const attrs = {
       ...register(key),
+
       id: key,
+
       'aria-invalid': Boolean(error),
+
       'aria-describedby': error
         ? `${key}-error`
         : undefined,
+
+      className:
+        'w-full rounded-md border border-border bg-background px-4 py-3.5 text-sm text-foreground outline-none transition-colors duration-300 placeholder:text-zinc-600 hover:border-primary/50 focus:border-primary focus:ring-2 focus:ring-primary/15 aria-invalid:border-error',
     }
 
-    const options =
-      key === 'sport'
-        ? sports
-        : key === 'experience'
-          ? levels
-          : key === 'days'
-            ? ['1', '2', '3', '4', '5', '6', '7']
-            : null
+    const list = options[key]
 
     return (
       <div
         key={key}
         className="grid min-w-0 gap-2"
       >
+
         <label
           htmlFor={key}
-          className="text-sm font-semibold text-foreground"
+          className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground"
         >
+
+          {/* Icono WhatsApp */}
+          {key === 'whatsapp' && (
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="shrink-0 text-primary"
+              aria-hidden="true"
+            >
+              <path d="M3 21l1.4-5A9.5 9.5 0 1 1 8 19.9Z" />
+
+              <path
+                fill="currentColor"
+                stroke="none"
+                d="M8 6.8c-3 2.5 4 11.8 8.3 9.8l1-1.9-3.4-1.7-1.1 1.2a9 9 0 0 1-3-3.4l1.1-1L9.5 6.7Z"
+              />
+            </svg>
+          )}
+
+          {/* Icono Instagram */}
+          {key === 'instagram' && (
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className="shrink-0 text-primary"
+              aria-hidden="true"
+            >
+              <rect
+                x="3"
+                y="3"
+                width="18"
+                height="18"
+                rx="5"
+              />
+
+              <circle
+                cx="12"
+                cy="12"
+                r="4"
+              />
+
+              <circle
+                cx="17.5"
+                cy="6.5"
+                r="0.5"
+              />
+            </svg>
+          )}
+
           {labels[key]}
+
+          {(key === 'whatsapp' ||
+            key === 'instagram') && (
+            <span className="text-xs font-normal text-muted">
+              (opcional)
+            </span>
+          )}
+
         </label>
 
         {/* Selects */}
-        {options ? (
-          <select
-            {...attrs}
-            className="w-full cursor-pointer rounded-md border border-border bg-background px-4 py-3.5 text-sm text-foreground transition-colors duration-300 outline-none hover:border-primary/50 focus:border-primary focus:ring-2 focus:ring-primary/15 aria-invalid:border-error"
-          >
+        {list ? (
+          <select {...attrs}>
             <option value="">
               Elegí una opción
             </option>
 
-            {options.map((option) => (
+            {list.map((option) => (
               <option
                 key={option}
                 value={option}
@@ -385,40 +483,74 @@ export function CoachingForm() {
               </option>
             ))}
           </select>
-        ) : key === 'goal' || key === 'context' ? (
 
-          /* Campos de texto largo */
+        ) : key === 'goal' ||
+          key === 'context' ? (
+
+          // Objetivos y presentación
           <textarea
             {...attrs}
-            rows={5}
-            maxLength={key === 'goal' ? 600 : 500}
+            rows={4}
+            maxLength={
+              key === 'goal' ? 600 : 500
+            }
             placeholder={
               key === 'goal'
-                ? 'Quiero mejorar mis marcas, preparar mi primera competencia...'
-                : 'De dónde sos, a qué te dedicás, cómo organizás tu semana y qué te motiva a entrenar...'
+                ? 'Contame qué te gustaría conseguir con el entrenamiento...'
+                : 'De dónde sos, a qué te dedicás y cómo organizás tu semana...'
             }
-            className="w-full resize-y rounded-md border border-border bg-background px-4 py-3.5 text-sm leading-relaxed text-foreground transition-colors duration-300 outline-none placeholder:text-zinc-600 hover:border-primary/50 focus:border-primary focus:ring-2 focus:ring-primary/15 aria-invalid:border-error"
           />
 
-        ) : key === 'name' || key === 'email' ? (
+        ) : key === 'name' ||
+          key === 'email' ? (
 
-          /* Datos personales */
+          // Datos personales
           <input
             {...attrs}
-            type={key === 'email' ? 'email' : 'text'}
+            type={
+              key === 'email'
+                ? 'email'
+                : 'text'
+            }
             autoComplete={key}
-            maxLength={key === 'name' ? 80 : 254}
+            maxLength={
+              key === 'name' ? 80 : 254
+            }
             placeholder={
               key === 'name'
-                ? 'Ej. Agustín Quinteros'
-                : 'Ej. agustin@correo.com'
+                ? 'Tu nombre y apellido'
+                : 'Tu correo electrónico'
             }
-            className="w-full rounded-md border border-border bg-background px-4 py-3.5 text-sm text-foreground transition-colors duration-300 outline-none placeholder:text-zinc-600 hover:border-primary/50 focus:border-primary focus:ring-2 focus:ring-primary/15 aria-invalid:border-error"
+          />
+
+        ) : key === 'whatsapp' ? (
+
+          // WhatsApp
+          <input
+            {...attrs}
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={32}
+            placeholder="Código de área y número"
+          />
+
+        ) : key === 'instagram' ? (
+
+          // Instagram
+          <input
+            {...attrs}
+            type="text"
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={31}
+            placeholder="@usuario"
           />
 
         ) : (
 
-          /* Marcas deportivas */
+          // Marcas deportivas
           <div className="relative">
             <input
               {...attrs}
@@ -426,16 +558,16 @@ export function CoachingForm() {
               inputMode="decimal"
               placeholder="0"
               maxLength={6}
-              className="w-full rounded-md border border-border bg-background py-3.5 pr-12 pl-4 text-sm text-foreground transition-colors duration-300 outline-none placeholder:text-zinc-600 hover:border-primary/50 focus:border-primary focus:ring-2 focus:ring-primary/15 aria-invalid:border-error"
+              className={`${attrs.className} pr-12`}
             />
 
-            <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm font-medium text-muted">
+            <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm text-muted">
               kg
             </span>
           </div>
         )}
 
-        {/* Mensajes de validación */}
+        {/* Error de validación */}
         {error && (
           <p
             id={`${key}-error`}
@@ -445,6 +577,7 @@ export function CoachingForm() {
             {error}
           </p>
         )}
+
       </div>
     )
   }
@@ -467,23 +600,24 @@ export function CoachingForm() {
           tabIndex={-1}
           className="font-display text-4xl uppercase"
         >
-          Consulta <span className="text-primary">enviada</span>
+          Consulta{' '}
+          <span className="text-primary">
+            enviada
+          </span>
         </h3>
 
         <p className="mt-5 max-w-sm leading-relaxed text-muted">
-          ¡Gracias por contarme sobre vos! Voy a revisar tu
-          solicitud y me voy a comunicar con vos a través del
-          correo electrónico que me dejaste.
+          ¡Gracias por contarme sobre vos!
+          Voy a revisar tu solicitud y comunicarme
+          con vos por alguno de los medios de
+          contacto que me dejaste.
         </p>
 
         <a
           href="#inicio"
           className="mt-8 inline-flex items-center gap-2 font-semibold text-primary transition-colors hover:text-primary-hover"
         >
-          <ArrowLeft
-            size={18}
-            aria-hidden="true"
-          />
+          <ArrowLeft size={18} />
 
           Volver al inicio
         </a>
@@ -500,42 +634,61 @@ export function CoachingForm() {
       onSubmit={async (event) => {
         event.preventDefault()
 
-        if (step === 3) {
-          await handleSubmit(send)(event)
+        if (
+          pending.current ||
+          isSubmitting
+        ) {
           return
+        }
+
+        if (step === 3) {
+          return handleSubmit(send)(event)
         }
 
         if (step === 2) {
-          await handleSubmit(review, (issues) => {
-            const first = groups.findIndex((group) =>
-              group.some((key) => issues[key]),
-            )
+          return handleSubmit(
+            review,
 
-            if (first >= 0 && first !== step) {
-              go(first)
-            }
-          })(event)
+            (issues) => {
+              const first = groups.findIndex(
+                (group) =>
+                  group.some(
+                    (key) => issues[key],
+                  ),
+              )
 
-          return
+              if (
+                first >= 0 &&
+                first !== step
+              ) {
+                go(first)
+              }
+            },
+          )(event)
         }
 
-        const isValid = await trigger(groups[step], {
-          shouldFocus: true,
-        })
+        const isValid = await trigger(
+          groups[step],
+          {
+            shouldFocus: true,
+          },
+        )
 
         if (isValid) {
           go(step + 1)
         }
       }}
     >
+
       {/* Encabezado */}
       <div className="flex flex-wrap items-center justify-between gap-3">
 
-        <p className="text-sm font-bold tracking-wide text-primary">
+        <p className="text-sm font-bold text-primary">
           Paso {step + 1} de {stages.length}
         </p>
 
         <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2">
+
           <Clock3
             size={15}
             className="text-primary"
@@ -545,6 +698,7 @@ export function CoachingForm() {
           <span className="text-xs font-medium text-muted">
             Te lleva unos 2 minutos
           </span>
+
         </div>
 
       </div>
@@ -559,14 +713,14 @@ export function CoachingForm() {
         className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-border"
       >
         <div
-          className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-500 motion-safe:ease-out"
+          className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-500"
           style={{
             width: `${progress}%`,
           }}
         />
       </div>
 
-      {/* Título del paso */}
+      {/* Título */}
       <div className="mt-8 mb-7">
 
         <h3
@@ -588,6 +742,7 @@ export function CoachingForm() {
         key={step}
         className="form-step grid gap-6"
       >
+
         {/* PASO 1 - Datos personales */}
         {step === 0 && (
           <>
@@ -604,40 +759,66 @@ export function CoachingForm() {
 
             {field('days')}
 
-            {marks.length > 0 && (
-              <fieldset className="min-w-0 border-t border-border pt-6">
+            <fieldset className="min-w-0 border-t border-border pt-6">
 
-                <legend className="sr-only">
-                  Marcas deportivas
-                </legend>
+              <legend className="sr-only">
+                Marcas deportivas
+              </legend>
 
-                <h4 className="font-semibold text-foreground">
-                  Tus marcas actuales
-                </h4>
+              <h4 className="font-semibold">
+                Tus marcas actuales
+              </h4>
 
-                <p className="mt-2 mb-5 text-sm leading-relaxed text-muted">
-                  Completá las marcas que conozcas. Si todavía
-                  no las tenés, podés continuar sin completarlas.
-                </p>
+              <p className="mt-2 mb-5 text-sm leading-relaxed text-muted">
+                Completá las marcas que conozcas.
+                Si todavía no las tenés, podés
+                continuar sin completarlas.
+              </p>
 
-                <div className="grid min-w-0 gap-5 sm:grid-cols-2">
-                  {marks.map(field)}
-                </div>
+              <div className="grid min-w-0 gap-5 sm:grid-cols-2">
+                {marks.map(field)}
+              </div>
 
-              </fieldset>
-            )}
+            </fieldset>
           </>
         )}
 
-        {/* PASO 3 - Objetivos */}
+        {/* PASO 3 - Objetivos y contacto */}
         {step === 2 && (
           <>
             {field('goal')}
 
             {field('context')}
 
+            <fieldset className="min-w-0 border-t border-border pt-6">
+
+              <legend className="sr-only">
+                Medios de contacto opcionales
+              </legend>
+
+              <h4 className="text-base font-semibold text-foreground">
+                Otros medios de contacto
+              </h4>
+
+              <p className="mt-2 mb-5 text-sm leading-relaxed text-muted">
+                Si preferís que te contacte por otro
+                medio, podés dejarme tu WhatsApp
+                o Instagram.
+              </p>
+
+              <div className="grid min-w-0 gap-5 sm:grid-cols-2">
+
+                {field('whatsapp')}
+
+                {field('instagram')}
+
+              </div>
+
+            </fieldset>
+
             <p className="text-xs leading-relaxed text-muted">
-              Evitá incluir información médica o datos sensibles.
+              Evitá incluir información médica
+              o datos sensibles.
             </p>
           </>
         )}
@@ -646,16 +827,17 @@ export function CoachingForm() {
         {step === 3 && (
           <div className="rounded-lg border border-border bg-background p-5">
 
-            <p className="mb-4 text-sm font-bold text-primary">
+            <p className="mb-5 text-sm font-bold text-primary">
               Resumen de tu solicitud
             </p>
 
-            <p className="text-sm leading-7 wrap-anywhere whitespace-pre-wrap text-foreground">
+            <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-foreground">
               {summary}
             </p>
 
           </div>
         )}
+
       </div>
 
       {/* Consentimiento */}
@@ -673,8 +855,11 @@ export function CoachingForm() {
           />
 
           <span>
-            Autorizo a Pablo Sommer a utilizar mis datos
-            para responder esta consulta.{' '}
+            Autorizo a Pablo Sommer a utilizar mis
+            datos para responder mi consulta a través
+            de los medios de contacto que indiqué.
+            La solicitud se procesa mediante
+            Formspree.{' '}
 
             <a
               href="/privacidad"
@@ -682,7 +867,7 @@ export function CoachingForm() {
               rel="noopener noreferrer"
               className="text-primary underline underline-offset-2"
             >
-              Ver política de privacidad
+              Política de privacidad
             </a>
           </span>
 
@@ -697,7 +882,7 @@ export function CoachingForm() {
             type="button"
             disabled={isSubmitting}
             onClick={() => go(step - 1)}
-            className="group inline-flex items-center gap-2 text-sm font-semibold text-muted transition-colors duration-300 hover:text-white disabled:opacity-50"
+            className="group inline-flex items-center gap-2 text-sm font-semibold text-muted transition-colors hover:text-white disabled:opacity-50"
           >
             <ArrowLeft
               size={18}
@@ -713,8 +898,11 @@ export function CoachingForm() {
           <button
             key="next"
             type="submit"
-            disabled={isSubmitting}
-            className="group ml-auto inline-flex items-center justify-center gap-3 rounded-md bg-primary px-6 py-3.5 text-sm font-bold text-background transition-all duration-300 hover:bg-[#ff5963] hover:shadow-[0_0_25px_rgba(255,57,70,0.2)] disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={
+              isSubmitting ||
+              isValidating
+            }
+            className="group ml-auto inline-flex items-center justify-center gap-3 rounded-md bg-primary px-6 py-3.5 text-sm font-bold text-background transition-all duration-300 hover:bg-[#ff5963] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {step === 2
               ? 'Revisar consulta'
@@ -725,6 +913,7 @@ export function CoachingForm() {
               aria-hidden="true"
               className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
             />
+
           </button>
         ) : (
           <button
@@ -735,30 +924,28 @@ export function CoachingForm() {
             className="inline-flex items-center justify-center gap-2 rounded-md border border-border px-4 py-3 text-sm font-semibold transition-all duration-300 hover:border-primary hover:text-primary disabled:opacity-50"
           >
             {copied ? (
-              <CheckCircle2
-                size={17}
-                aria-hidden="true"
-              />
+              <CheckCircle2 size={17} />
             ) : (
-              <Copy
-                size={17}
-                aria-hidden="true"
-              />
+              <Copy size={17} />
             )}
 
             {copied
               ? 'Consulta copiada'
               : 'Copiar consulta'}
+
           </button>
         )}
 
       </div>
 
-      {/* Envío final */}
+      {/* Envío mediante Formspree */}
       {step === 3 && enabled && (
         <button
           type="submit"
-          disabled={!consent || isSubmitting}
+          disabled={
+            !consent ||
+            isSubmitting
+          }
           className="mt-5 inline-flex w-full items-center justify-center gap-3 rounded-md bg-primary px-6 py-4 font-bold text-background transition-all duration-300 hover:bg-[#ff5963] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {isSubmitting ? (
@@ -766,17 +953,13 @@ export function CoachingForm() {
               <LoaderCircle
                 size={20}
                 className="animate-spin"
-                aria-hidden="true"
               />
 
               Enviando consulta...
             </>
           ) : (
             <>
-              <Send
-                size={19}
-                aria-hidden="true"
-              />
+              <Send size={19} />
 
               Enviar consulta
             </>
@@ -784,7 +967,7 @@ export function CoachingForm() {
         </button>
       )}
 
-      {/* Información de modo desarrollo */}
+      {/* Modo desarrollo */}
       {step === 3 && !enabled && (
         <p className="mt-5 text-sm leading-relaxed text-muted">
           El envío todavía no está habilitado.
