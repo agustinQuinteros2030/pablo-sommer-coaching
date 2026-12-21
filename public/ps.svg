@@ -1,0 +1,66 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 64 64"
+>
+  <rect
+    width="64"
+    height="64"
+    rx="12"
+    fill="#090909"
+  />
+
+  <g transform="translate(11 10) skewX(-12)">
+
+    <!-- Letra P -->
+    <path
+      fill="#ffffff"
+      fill-rule="evenodd"
+      d="
+        M0 0
+        H19
+        L24 5
+        V22
+        L18 28
+        H10
+        V44
+        H0
+        Z
+
+        M10 9
+        V19
+        H14
+        V9
+        Z
+      "
+    />
+
+    <!-- Letra S -->
+    <path
+      fill="#ff3946"
+      d="
+        M32 0
+        H47
+        L52 5
+        V14
+        H42
+        V9
+        H36
+        V16
+        L52 26
+        V38
+        L46 44
+        H31
+        L26 39
+        V30
+        H36
+        V35
+        H42
+        V31
+        L26 21
+        V6
+        Z
+      "
+    />
+
+  </g>
+</svg>
