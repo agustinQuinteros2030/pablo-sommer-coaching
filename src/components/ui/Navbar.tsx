@@ -5,11 +5,30 @@ import { Logo } from './Logo'
 
 
 const links = [
-  { label: 'Inicio', to: '/' },
-  { label: 'Sobre mí', to: '/#sobre-mi' },
-  { label: 'Disciplinas', to: '/#disciplinas' },
-  { label: 'Asesorías', to: '/#asesorias' },
-  { label: 'Preguntas', to: '/#preguntas' },
+  {
+    label: 'Inicio',
+    to: '/#inicio',
+  },
+  {
+    label: 'Sobre mí',
+    to: '/#sobre-mi',
+  },
+  {
+    label: 'Disciplinas',
+    to: '/#disciplinas',
+  },
+  {
+    label: 'Asesorías',
+    to: '/#asesorias',
+  },
+  {
+    label: 'Preguntas',
+    to: '/#preguntas',
+  },
+  {
+    label: 'Contacto',
+    to: '/#contacto',
+  },
 ]
 
 export function Navbar() {
