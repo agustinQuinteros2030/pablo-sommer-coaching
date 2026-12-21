@@ -1,75 +1,146 @@
-# React + TypeScript + Vite
+# Pablo Sommer Coaching
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Landing page desarrollada para Pablo Sommer, atleta y entrenador de Powerlifting y Streetlifting, con el objetivo de presentar sus servicios de entrenamiento online y facilitar el contacto con potenciales atletas.
 
-Currently, two official plugins are available:
+El proyecto surge de una necesidad real de centralizar la información sobre sus asesorías, su experiencia deportiva y su metodología de trabajo en un mismo sitio.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Funcionalidades
 
-## React Compiler
+- Diseño responsive para dispositivos móviles, tablets y escritorio.
+- Presentación del entrenador y su trayectoria deportiva.
+- Información sobre Powerlifting y Streetlifting.
+- Descripción de las asesorías personalizadas.
+- Sección de preguntas frecuentes.
+- Formulario de contacto dividido en tres pasos.
+- Campos dinámicos según la disciplina seleccionada.
+- Validación de datos en tiempo real.
+- Envío de consultas mediante Formspree.
+- Aviso al abandonar un formulario incompleto.
+- Enlaces a redes sociales y medios de contacto.
+- Política de privacidad.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tecnologías utilizadas
 
-## Expanding the ESLint configuration
+| Tecnología | Uso |
+| --- | --- |
+| React | Desarrollo de la interfaz |
+| TypeScript | Tipado estático |
+| Vite | Entorno de desarrollo y compilación |
+| Tailwind CSS | Estilos y diseño responsive |
+| React Router | Navegación |
+| React Hook Form | Gestión del formulario |
+| Yup | Validación de datos |
+| Formspree | Recepción de consultas |
+| Lucide React | Iconografía |
+| ESLint | Análisis estático del código |
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Formulario de asesoría
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+El formulario está dividido en tres etapas para facilitar la carga de información.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+1. **Datos personales**  
+   Nombre, correo electrónico y disciplina deportiva.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+2. **Entrenamiento**  
+   Experiencia, frecuencia semanal y marcas personales según la disciplina seleccionada.
 
+3. **Objetivos**  
+   Objetivos deportivos, presentación personal y medios de contacto opcionales.
+
+Los ejercicios disponibles se adaptan a la disciplina elegida por el atleta.
+
+| Ejercicio | Powerlifting | Streetlifting | Ambas |
+| --- | :---: | :---: | :---: |
+| Sentadilla | Sí | Sí | Sí |
+| Press de banca | Sí | — | Sí |
+| Peso muerto | Sí | — | Sí |
+| Muscle-up | — | Sí | Sí |
+| Dominadas | — | Sí | Sí |
+| Fondos | — | Sí | Sí |
+
+Las marcas personales son opcionales para permitir que personas sin experiencia competitiva también puedan realizar una consulta.
+
+## Instalación
+
+### Requisitos
+
+- Node.js
+- npm
+- Git
+
+### Clonar el repositorio
+
+```bash
+git clone https://github.com/agustinQuinteros2030/pablo-sommer-coaching.git
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+cd pablo-sommer-coaching
 ```
+
+### Instalar dependencias
+
+```bash
+npm install
+```
+
+### Variables de entorno
+
+Crear un archivo `.env` en la raíz del proyecto tomando como referencia el archivo `.env.example`.
+
+```env
+VITE_FORMSPREE_ID=your_form_id
+VITE_SITE_URL=https://your-domain.com
+```
+
+Para configurar Formspree se debe utilizar únicamente el identificador del formulario.
+
+### Ejecutar el proyecto
+
+```bash
+npm run dev
+```
+
+Por defecto, el servidor de desarrollo estará disponible en http://localhost:5173.
+
+## Scripts disponibles
+
+| Comando | Descripción |
+| --- | --- |
+| `npm run dev` | Inicia el servidor de desarrollo |
+| `npm run build` | Verifica los tipos y genera la versión de producción |
+| `npm run preview` | Permite visualizar la compilación localmente |
+| `npm run lint` | Ejecuta ESLint |
+| `npm run generate:cover` | Genera la imagen de presentación para redes sociales |
+
+## Decisiones técnicas
+
+Se eligió React con TypeScript para organizar la interfaz en componentes reutilizables y mantener un tipado consistente durante el desarrollo.
+
+Tailwind CSS permitió trabajar con una identidad visual personalizada y adaptar las distintas secciones a diferentes tamaños de pantalla.
+
+Para el formulario se utilizó React Hook Form junto con Yup, separando las reglas de validación de la interfaz.
+
+Dado que el proyecto únicamente requiere recibir solicitudes de asesoría, se optó por integrar Formspree para simplificar la infraestructura y reducir los costos de mantenimiento.
+
+## Control de versiones
+
+El proyecto utiliza dos ramas principales.
+
+- `main` — Versiones estables destinadas a producción.
+- `develop` — Desarrollo de funcionalidades y correcciones.
+
+Los mensajes de commit siguen la convención de Conventional Commits.
+
+## Autor
+
+**Agustín Quinteros Serra**
+
+- [GitHub](https://github.com/agustinQuinteros2030)
+- [LinkedIn](https://www.linkedin.com/in/agustin-quinteros-serra-7a2a95251/)
+
+## Créditos
+
+Proyecto desarrollado para [Pablo Sommer](https://www.instagram.com/pablo__sommer/).
+
+Las fotografías, la identidad visual y el contenido deportivo pertenecen a sus respectivos titulares.
