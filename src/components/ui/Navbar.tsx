@@ -70,7 +70,7 @@ export function Navbar() {
 
           <li>
             <Link
-              to="/trabaja-conmigo"
+              to="/#trabaja-conmigo"
               onClick={() => setIsOpen(false)}
               className="block rounded-sm bg-primary px-5 py-3 text-center text-sm font-bold whitespace-nowrap text-background transition-colors hover:bg-primary-hover hover:text-white"
             >

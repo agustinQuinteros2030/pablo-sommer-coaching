@@ -16,7 +16,7 @@ export function Footer() {
           </Link>
 
           <Link
-            to="/trabaja-conmigo"
+            to="/#trabaja-conmigo"
             className="text-sm font-semibold text-foreground hover:text-primary"
           >
             Trabajá conmigo

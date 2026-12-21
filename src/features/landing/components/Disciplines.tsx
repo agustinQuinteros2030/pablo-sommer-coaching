@@ -1,98 +1,101 @@
+import powerliftingImage from '../../../assets/photos/powerlifting.jpg'
+import streetliftingImage from '../../../assets/photos/streetlifting.jpg'
+
 export function Disciplines() {
   return (
-    <section id="disciplinas" className="bg-background">
+    <section
+      id="disciplinas"
+      className="overflow-hidden bg-background"
+    >
+      <div className="mx-auto max-w-7xl px-6 py-20 sm:px-10 sm:py-28 lg:px-12">
 
-      <div className="mx-auto max-w-7xl px-6 py-16 sm:px-10 sm:py-24 lg:px-12">
+        <div className="reveal">
+          <p className="mb-4 text-sm font-bold tracking-[0.25em] text-primary uppercase">
+            Elegí tu camino
+          </p>
 
-        <h2 className="font-display text-5xl leading-none uppercase sm:text-6xl">
-          Disciplinas
-        </h2>
+          <h2 className="font-display text-5xl leading-none uppercase sm:text-7xl">
+            Disciplinas
+          </h2>
 
-        <p className="mt-4 max-w-xl leading-relaxed text-muted">
-          Entrenamiento de fuerza adaptado a tu disciplina,
-          tu experiencia y tus objetivos.
-        </p>
+          <p className="mt-5 max-w-2xl leading-relaxed text-muted">
+            Entrenamiento de fuerza adaptado a tu experiencia,
+            tus objetivos y la disciplina que más te apasiona.
+          </p>
+        </div>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
+        <div className="mt-12 grid gap-6 md:grid-cols-2">
 
           {/* Powerlifting */}
-          <article className="group overflow-hidden border border-border bg-surface">
+          <article className="reveal group relative isolate min-h-[450px] overflow-hidden rounded-md border border-border sm:min-h-[550px]">
 
-            <div className="overflow-hidden">
+            <img
+              src={powerliftingImage}
+              alt="Pablo Sommer realizando una sentadilla en competición"
+              loading="lazy"
+              decoding="async"
+              width={1600}
+              height={1066}
+              className="absolute inset-0 -z-20 h-full w-full object-cover object-center motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-110"
+            />
 
-              <img
-                src="/images/disciplines/powerlifting.webp"
-                alt="Pablo Sommer realizando una sentadilla en competición"
-                width={1600}
-                height={1066}
-                loading="lazy"
-                decoding="async"
-                className="aspect-[4/3] w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105 motion-reduce:transition-none"
-              />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black via-black/35 to-transparent" />
 
-            </div>
-
-            <div className="border-t-2 border-primary p-6 sm:p-8">
+            <div className="absolute inset-x-0 bottom-0 p-6 sm:p-9">
+              <div className="mb-5 h-1 w-12 bg-primary motion-safe:transition-all motion-safe:duration-500 motion-safe:group-hover:w-24" />
 
               <h3 className="font-display text-4xl uppercase sm:text-5xl">
                 Powerlifting
               </h3>
 
-              <p className="mt-4 leading-relaxed text-muted">
-                Desarrollá tu fuerza máxima en sentadilla,
-                press de banca y peso muerto mediante
-                una planificación progresiva.
+              <p className="mt-4 leading-relaxed text-zinc-300">
+                Desarrollá tu fuerza máxima y mejorá la técnica
+                de tus levantamientos mediante una planificación
+                progresiva e individualizada.
               </p>
 
-              <p className="mt-6 text-sm font-semibold text-primary">
-                Fuerza máxima · Técnica · Preparación competitiva
+              <p className="mt-5 text-sm font-semibold text-primary">
+                Sentadilla · Press de banca · Peso muerto
               </p>
-
             </div>
-
           </article>
 
           {/* Streetlifting */}
-          <article className="group overflow-hidden border border-border bg-surface">
+          <article className="reveal group relative isolate min-h-[450px] overflow-hidden rounded-md border border-border sm:min-h-[550px]">
 
-            <div className="overflow-hidden">
+            <img
+              src={streetliftingImage}
+              alt="Pablo Sommer realizando una prueba de Streetlifting"
+              loading="lazy"
+              decoding="async"
+              width={1004}
+              height={1504}
+              className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_37%] motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-110"
+            />
 
-              <img
-                src="/images/disciplines/streetlifting.webp"
-                alt="Pablo Sommer agarrado a la barra con un cinturón de lastre"
-                width={1004}
-                height={1504}
-                loading="lazy"
-                decoding="async"
-                className="aspect-[4/3] w-full object-cover object-[center_37%] transition-transform duration-500 motion-safe:group-hover:scale-105 motion-reduce:transition-none"
-              />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black via-black/35 to-transparent" />
 
-            </div>
-
-            <div className="border-t-2 border-primary p-6 sm:p-8">
+            <div className="absolute inset-x-0 bottom-0 p-6 sm:p-9">
+              <div className="mb-5 h-1 w-12 bg-primary motion-safe:transition-all motion-safe:duration-500 motion-safe:group-hover:w-24" />
 
               <h3 className="font-display text-4xl uppercase sm:text-5xl">
                 Streetlifting
               </h3>
 
-              <p className="mt-4 leading-relaxed text-muted">
-                Mejorá tu rendimiento en dominadas, fondos y
-                otros ejercicios de fuerza con lastre mediante
-                progresiones individualizadas.
+              <p className="mt-4 leading-relaxed text-zinc-300">
+                Potenciá tu fuerza relativa, mejorá el control
+                corporal y progresá en los movimientos con lastre
+                mediante un entrenamiento específico.
               </p>
 
-              <p className="mt-6 text-sm font-semibold text-primary">
-                Fuerza relativa · Técnica · Preparación competitiva
+              <p className="mt-5 text-sm font-semibold text-primary">
+                Muscle-up · Dominadas · Fondos · Sentadilla
               </p>
-
             </div>
-
           </article>
 
         </div>
-
       </div>
-
     </section>
   )
 }
