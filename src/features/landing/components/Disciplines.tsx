@@ -83,7 +83,7 @@ export function Disciplines() {
               </h3>
 
               <p className="mt-4 leading-relaxed text-zinc-300">
-                Potenciá tu fuerza relativa, mejorá el control
+                Potenciá tu fuerza, mejorá el control
                 corporal y progresá en los movimientos con lastre
                 mediante un entrenamiento específico.
               </p>
